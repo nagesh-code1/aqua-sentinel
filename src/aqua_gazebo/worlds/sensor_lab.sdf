@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+  Milestone 3 sensor lab: a walled room with every distance known, so each sensor reading
+  can be checked against geometry. Robot spawns at the origin facing +X.
+    front wall inner face  x = +3.0     rear wall inner face  x = -2.5
+    left  wall inner face  y = +1.5     right wall inner face y = -2.0
+    hot pipe (thermal 343 K) at x = 2.6, y = 0.9, vertical
+  Gas / water / heat ground truth: sensor_lab.hazards.yaml
+-->
+<sdf version="1.10">
+  <world name="sensor_lab">
+    <physics name="4ms" type="ignored"><max_step_size>0.004</max_step_size><real_time_factor>1.0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <atmosphere type="adiabatic"><temperature>289.15</temperature></atmosphere>
+    <scene><ambient>0.45 0.45 0.45 1</ambient><background>0.1 0.1 0.12 1</background></scene>
+    <light type="directional" name="sun"><direction>-0.3 0.2 -0.9</direction><diffuse>0.8 0.8 0.8 1</diffuse></light>
+
+    <model name="floor"><static>true</static><link name="l">
+      <collision name="c"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry></collision>
+      <visual name="v"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+        <material><ambient>0.4 0.4 0.4 1</ambient><diffuse>0.45 0.45 0.45 1</diffuse></material></visual>
+    </link></model>
+
+    <!-- walls: 0.2 m thick, 2 m tall; pose = wall centre -->
+    <model name="wall_front"><static>true</static><pose>3.1 0 1 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>0.2 8 2</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.2 8 2</size></box></geometry><material><diffuse>0.55 0.5 0.45 1</diffuse></material></visual></link></model>
+    <model name="wall_rear"><static>true</static><pose>-2.6 0 1 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>0.2 8 2</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.2 8 2</size></box></geometry><material><diffuse>0.55 0.5 0.45 1</diffuse></material></visual></link></model>
+    <model name="wall_left"><static>true</static><pose>0 1.6 1 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>8 0.2 2</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>8 0.2 2</size></box></geometry><material><diffuse>0.5 0.5 0.55 1</diffuse></material></visual></link></model>
+    <model name="wall_right"><static>true</static><pose>0 -2.1 1 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>8 0.2 2</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>8 0.2 2</size></box></geometry><material><diffuse>0.5 0.5 0.55 1</diffuse></material></visual></link></model>
+
+    <!-- hot steam pipe, 70 C -->
+    <model name="hot_pipe"><static>true</static><pose>2.6 0.9 1 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><cylinder><radius>0.1</radius><length>2</length></cylinder></geometry></collision>
+      <visual name="v"><geometry><cylinder><radius>0.1</radius><length>2</length></cylinder></geometry>
+        <material><diffuse>0.6 0.3 0.2 1</diffuse></material>
+        <plugin filename="gz-sim-thermal-system" name="gz::sim::systems::Thermal"><temperature>343.15</temperature></plugin>
+      </visual></link></model>
+  </world>
+</sdf>

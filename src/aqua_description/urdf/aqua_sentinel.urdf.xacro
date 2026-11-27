@@ -1,0 +1,218 @@
+<?xml version="1.0"?>
+<!--
+  AQUA-SENTINEL underground inspection rover.
+  Six-wheel rocker-bogie: each side has a sprung rocker (front wheel + bogie pivot)
+  and a sprung bogie (middle + rear wheel). All six wheels are independently driven.
+  Frame: base_link = hull centre, X forward, Z up.
+-->
+<robot name="aqua_sentinel" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="prefix" default=""/>
+  <xacro:arg name="use_sim" default="true"/>
+  <xacro:arg name="controllers_file" default="$(find aqua_description)/config/controllers.yaml"/>
+  <xacro:property name="p" value="$(arg prefix)"/>
+
+  <xacro:include filename="$(find aqua_description)/urdf/macros.xacro"/>
+  <xacro:include filename="$(find aqua_description)/urdf/materials.xacro"/>
+
+  <!-- ===== Dimensions (m, kg) ===== -->
+  <xacro:property name="hull_l" value="0.80"/>
+  <xacro:property name="hull_w" value="0.46"/>
+  <xacro:property name="hull_h" value="0.22"/>
+  <xacro:property name="hull_m" value="22.0"/>
+  <xacro:property name="wheel_r" value="0.11"/>
+  <xacro:property name="wheel_w" value="0.09"/>
+  <xacro:property name="wheel_m" value="1.2"/>
+  <xacro:property name="rocker_y" value="0.28"/>   <!-- rocker pivot lateral offset -->
+  <xacro:property name="hub_dy" value="0.08"/>     <!-- wheel centre outboard of arm -->
+  <xacro:property name="rocker_x" value="0.05"/>
+  <!-- rocker geometry (in rocker frame) -->
+  <xacro:property name="rk_front_x" value="0.33"/>
+  <xacro:property name="rk_front_z" value="-0.21"/>
+  <xacro:property name="rk_bogie_x" value="-0.20"/>
+  <xacro:property name="rk_bogie_z" value="-0.10"/>
+  <!-- bogie geometry (in bogie frame) -->
+  <xacro:property name="bg_dx" value="0.19"/>
+  <xacro:property name="bg_dz" value="-0.11"/>
+  <!-- suspension -->
+  <xacro:property name="rocker_k" value="150.0"/>
+  <xacro:property name="rocker_c" value="8.0"/>
+  <xacro:property name="bogie_k" value="40.0"/>
+  <xacro:property name="bogie_c" value="3.0"/>
+
+  <!-- ===== Hull ===== -->
+  <link name="${p}base_link">
+    <visual name="hull">
+      <geometry><box size="${hull_l} ${hull_w} ${hull_h}"/></geometry><material name="hull_yellow"/>
+    </visual>
+    <visual name="top_deck">
+      <origin xyz="-0.02 0 ${hull_h/2+0.012}"/>
+      <geometry><box size="${hull_l-0.12} ${hull_w-0.06} 0.024"/></geometry><material name="deck_grey"/>
+    </visual>
+    <visual name="bumper_front">
+      <origin xyz="${hull_l/2+0.02} 0 -0.04"/>
+      <geometry><box size="0.04 ${hull_w+0.02} 0.08"/></geometry><material name="rubber_black"/>
+    </visual>
+    <visual name="bumper_rear">
+      <origin xyz="${-hull_l/2-0.02} 0 -0.04"/>
+      <geometry><box size="0.04 ${hull_w+0.02} 0.08"/></geometry><material name="rubber_black"/>
+    </visual>
+    <visual name="stripe_left">
+      <origin xyz="0 ${hull_w/2+0.001} 0.06"/>
+      <geometry><box size="${hull_l-0.1} 0.002 0.03"/></geometry><material name="hazard_black"/>
+    </visual>
+    <visual name="stripe_right">
+      <origin xyz="0 ${-hull_w/2-0.001} 0.06"/>
+      <geometry><box size="${hull_l-0.1} 0.002 0.03"/></geometry><material name="hazard_black"/>
+    </visual>
+    <visual name="headlight_left">
+      <origin xyz="${hull_l/2+0.005} 0.16 0.05" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.03" length="0.02"/></geometry><material name="lamp_white"/>
+    </visual>
+    <visual name="headlight_right">
+      <origin xyz="${hull_l/2+0.005} -0.16 0.05" rpy="0 ${pi/2} 0"/>
+      <geometry><cylinder radius="0.03" length="0.02"/></geometry><material name="lamp_white"/>
+    </visual>
+    <visual name="mast">
+      <origin xyz="-0.12 0 ${hull_h/2+0.13}"/>
+      <geometry><cylinder radius="0.025" length="0.26"/></geometry><material name="deck_grey"/>
+    </visual>
+    <visual name="pivot_housing_left">
+      <origin xyz="${rocker_x} ${hull_w/2+0.02} 0" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.045" length="0.04"/></geometry><material name="metal_dark"/>
+    </visual>
+    <visual name="pivot_housing_right">
+      <origin xyz="${rocker_x} ${-hull_w/2-0.02} 0" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.045" length="0.04"/></geometry><material name="metal_dark"/>
+    </visual>
+    <collision name="hull_collision">
+      <geometry><box size="${hull_l+0.08} ${hull_w} ${hull_h}"/></geometry>
+    </collision>
+    <!-- Batteries sit low: CoM below the rocker pivot keeps the hull hanging level -->
+    <inertial>
+      <origin xyz="0 0 -0.05"/>
+      <mass value="${hull_m}"/>
+      <inertia ixx="${hull_m*(hull_w*hull_w+hull_h*hull_h)/12}" ixy="0" ixz="0"
+               iyy="${hull_m*(hull_l*hull_l+hull_h*hull_h)/12}" iyz="0"
+               izz="${hull_m*(hull_l*hull_l+hull_w*hull_w)/12}"/>
+    </inertial>
+  </link>
+
+  <!-- ===== Wheel ===== -->
+  <xacro:macro name="wheel" params="name parent xyz">
+    <link name="${p}${name}_wheel">
+      <visual name="tire">
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry><material name="rubber_black"/>
+      </visual>
+      <visual name="tread_ring">
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r-0.012}" length="${wheel_w+0.004}"/></geometry><material name="tread_grey"/>
+      </visual>
+      <visual name="hub">
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.05" length="${wheel_w+0.012}"/></geometry><material name="hull_yellow"/>
+      </visual>
+      <collision name="tire_collision">
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+      </collision>
+      <xacro:wheel_inertia m="${wheel_m}" r="${wheel_r}" w="${wheel_w}"/>
+    </link>
+    <joint name="${p}${name}_wheel_joint" type="continuous">
+      <parent link="${parent}"/><child link="${p}${name}_wheel"/>
+      <origin xyz="${xyz}"/><axis xyz="0 1 0"/>
+      <limit effort="40" velocity="12"/>
+      <dynamics damping="0.05" friction="0.0"/>
+    </joint>
+    <gazebo reference="${p}${name}_wheel">
+      <mu1>1.0</mu1><mu2>0.7</mu2><kp>1e6</kp><kd>100</kd>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- ===== Rocker + bogie for one side (s = +1 left, -1 right) ===== -->
+  <xacro:macro name="suspension_side" params="side s">
+    <link name="${p}rocker_${side}">
+      <visual name="arm_front">
+        <origin xyz="${rk_front_x/2} 0 ${rk_front_z/2}" rpy="0 ${atan2(-rk_front_z, rk_front_x)} 0"/>
+        <geometry><box size="${sqrt(rk_front_x**2 + rk_front_z**2)} 0.035 0.045"/></geometry><material name="metal_dark"/>
+      </visual>
+      <visual name="arm_rear">
+        <origin xyz="${rk_bogie_x/2} 0 ${rk_bogie_z/2}" rpy="0 ${pi - atan2(-rk_bogie_z, -rk_bogie_x)} 0"/>
+        <geometry><box size="${sqrt(rk_bogie_x**2 + rk_bogie_z**2)} 0.035 0.045"/></geometry><material name="metal_dark"/>
+      </visual>
+      <visual name="front_axle">
+        <origin xyz="${rk_front_x} ${s*hub_dy/2} ${rk_front_z}" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.015" length="${hub_dy}"/></geometry><material name="metal_dark"/>
+      </visual>
+      <xacro:box_inertia m="1.5" x="0.5" y="0.04" z="0.05"/>
+    </link>
+    <joint name="${p}rocker_${side}_joint" type="revolute">
+      <parent link="${p}base_link"/><child link="${p}rocker_${side}"/>
+      <origin xyz="${rocker_x} ${s*rocker_y} 0"/><axis xyz="0 1 0"/>
+      <limit lower="-0.35" upper="0.35" effort="500" velocity="5"/>
+      <dynamics damping="${rocker_c}" friction="0.0"/>
+    </joint>
+    <gazebo reference="${p}rocker_${side}_joint">
+      <springReference>0.0</springReference><springStiffness>${rocker_k}</springStiffness>
+    </gazebo>
+
+    <link name="${p}bogie_${side}">
+      <visual name="arm_front">
+        <origin xyz="${bg_dx/2} 0 ${bg_dz/2}" rpy="0 ${atan2(-bg_dz, bg_dx)} 0"/>
+        <geometry><box size="${sqrt(bg_dx**2 + bg_dz**2)} 0.03 0.04"/></geometry><material name="metal_dark"/>
+      </visual>
+      <visual name="arm_rear">
+        <origin xyz="${-bg_dx/2} 0 ${bg_dz/2}" rpy="0 ${pi - atan2(-bg_dz, bg_dx)} 0"/>
+        <geometry><box size="${sqrt(bg_dx**2 + bg_dz**2)} 0.03 0.04"/></geometry><material name="metal_dark"/>
+      </visual>
+      <visual name="pivot">
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="0.03" length="0.05"/></geometry><material name="hull_yellow"/>
+      </visual>
+      <xacro:box_inertia m="1.0" x="0.4" y="0.03" z="0.04"/>
+    </link>
+    <joint name="${p}bogie_${side}_joint" type="revolute">
+      <parent link="${p}rocker_${side}"/><child link="${p}bogie_${side}"/>
+      <origin xyz="${rk_bogie_x} 0 ${rk_bogie_z}"/><axis xyz="0 1 0"/>
+      <limit lower="-0.5" upper="0.5" effort="300" velocity="5"/>
+      <dynamics damping="${bogie_c}" friction="0.0"/>
+    </joint>
+    <gazebo reference="${p}bogie_${side}_joint">
+      <springReference>0.0</springReference><springStiffness>${bogie_k}</springStiffness>
+    </gazebo>
+
+    <xacro:wheel name="front_${side}"  parent="${p}rocker_${side}" xyz="${rk_front_x} ${s*hub_dy} ${rk_front_z}"/>
+    <xacro:wheel name="middle_${side}" parent="${p}bogie_${side}"  xyz="${bg_dx} ${s*hub_dy} ${bg_dz}"/>
+    <xacro:wheel name="rear_${side}"   parent="${p}bogie_${side}"  xyz="${-bg_dx} ${s*hub_dy} ${bg_dz}"/>
+  </xacro:macro>
+
+  <xacro:suspension_side side="left"  s="1"/>
+  <xacro:suspension_side side="right" s="-1"/>
+
+  <!-- ===== Sensor frames (plugins are attached in sensors.xacro, Milestone 3) ===== -->
+  <xacro:sensor_box name="${p}imu_link" parent="${p}base_link" xyz="0 0 0" size="0.04 0.04 0.02"/>
+  <link name="${p}lidar_link">
+    <visual name="lidar_body"><geometry><cylinder radius="0.05" length="0.07"/></geometry><material name="sensor_black"/></visual>
+    <visual name="lidar_window"><origin xyz="0 0 0.01"/><geometry><cylinder radius="0.052" length="0.025"/></geometry><material name="glass_blue"/></visual>
+    <inertial><mass value="0.8"/><inertia ixx="7e-4" ixy="0" ixz="0" iyy="7e-4" iyz="0" izz="1e-3"/></inertial>
+  </link>
+  <joint name="${p}lidar_joint" type="fixed">
+    <parent link="${p}base_link"/><child link="${p}lidar_link"/><origin xyz="-0.12 0 ${hull_h/2+0.295}"/>
+  </joint>
+  <xacro:sensor_box name="${p}camera_link"  parent="${p}base_link" xyz="${hull_l/2+0.02} 0 0.07" size="0.03 0.12 0.04"/>
+  <xacro:sensor_box name="${p}thermal_link" parent="${p}base_link" xyz="${hull_l/2-0.02} 0 ${hull_h/2+0.04}" size="0.05 0.06 0.05" material="thermal_orange"/>
+  <xacro:sensor_box name="${p}gas_sensor_link" parent="${p}base_link" xyz="0.22 0.15 ${hull_h/2+0.035}" size="0.06 0.06 0.05" material="gas_green"/>
+  <xacro:sensor_box name="${p}env_sensor_link" parent="${p}base_link" xyz="0.22 -0.15 ${hull_h/2+0.035}" size="0.06 0.06 0.05" material="glass_blue"/>
+  <xacro:sensor_box name="${p}water_level_link" parent="${p}base_link" xyz="0.30 0 ${-hull_h/2-0.01}" rpy="0 ${pi/2} 0" size="0.02 0.04 0.04"/>
+  <xacro:sensor_box name="${p}sonar_front_link" parent="${p}base_link" xyz="${hull_l/2+0.045} 0.08 -0.04" size="0.02 0.04 0.03"/>
+  <xacro:sensor_box name="${p}sonar_rear_link"  parent="${p}base_link" xyz="${-hull_l/2-0.045} 0 -0.04" rpy="0 0 ${pi}" size="0.02 0.04 0.03"/>
+  <xacro:sensor_box name="${p}sonar_left_link"  parent="${p}base_link" xyz="0.25 ${hull_w/2+0.01} -0.03" rpy="0 0 ${pi/2}" size="0.02 0.04 0.03"/>
+  <xacro:sensor_box name="${p}sonar_right_link" parent="${p}base_link" xyz="0.25 ${-hull_w/2-0.01} -0.03" rpy="0 0 ${-pi/2}" size="0.02 0.04 0.03"/>
+
+  <xacro:if value="$(arg use_sim)">
+    <xacro:include filename="$(find aqua_description)/urdf/ros2_control.xacro"/>
+  </xacro:if>
+  <!-- optical frames are always present; gz sensor blocks are ignored outside Gazebo -->
+  <xacro:include filename="$(find aqua_description)/urdf/sensors.xacro"/>
+  <xacro:include filename="$(find aqua_description)/urdf/lights.xacro"/>
+</robot>

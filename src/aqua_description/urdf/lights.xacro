@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- Twin LED headlights + a dim rear marker. Underground the rover's own lights are the main
+     illumination for the RGB camera. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="headlight" params="name y">
+    <gazebo reference="${p}base_link">
+      <light name="${p}headlight_${name}" type="spot">
+        <pose>0.41 ${y} 0.05 0 0.12 0</pose>
+        <direction>1 0 0</direction>
+        <diffuse>1.0 0.96 0.88 1</diffuse>
+        <specular>0.3 0.3 0.3 1</specular>
+        <attenuation><range>18</range><constant>0.25</constant><linear>0.06</linear><quadratic>0.012</quadratic></attenuation>
+        <spot><inner_angle>0.55</inner_angle><outer_angle>0.95</outer_angle><falloff>0.8</falloff></spot>
+        <intensity>2.2</intensity>
+        <cast_shadows>false</cast_shadows>
+        <visualize>false</visualize>
+      </light>
+    </gazebo>
+  </xacro:macro>
+  <xacro:headlight name="left" y="0.16"/>
+  <xacro:headlight name="right" y="-0.16"/>
+</robot>

@@ -1,0 +1,30 @@
+# Ground-truth environment for sensor_lab.sdf (see aqua_sensors/hazard_field.py for the model).
+ambient:
+  temperature_c: 16.0
+  humidity_pct: 75.0
+  o2_pct: 20.9
+
+gas_zones:
+  # H2S pocket centred where the robot spawns: sensor should read ~ peak at rest
+  - name: h2s_pocket
+    center: [0.2, 0.15]
+    sigma: 1.0
+    h2s_ppm: 25.0
+    ch4_lel_pct: 8.0
+    co_ppm: 0.0
+    o2_drop_pct: 0.8
+
+water_zones:
+  # shallow puddle under the robot's nose, rising 3 cm/min, capped at 15 cm
+  - name: puddle
+    box: [-0.5, -1.0, 1.5, 1.0]
+    depth_m: 0.06
+    rise_m_per_min: 0.03
+    max_depth_m: 0.15
+    edge_m: 0.3
+
+heat_sources:
+  - name: hot_pipe
+    center: [2.6, 0.9, 1.0]
+    temperature_c: 70.0
+    radius: 0.8

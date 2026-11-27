@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!-- Headless "photo studio": two fixed cameras save PNGs of the rover for docs/review. -->
+<sdf version="1.10">
+  <world name="photo_studio">
+    <physics name="4ms" type="ignored"><max_step_size>0.004</max_step_size><real_time_factor>1.0</real_time_factor></physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <scene><ambient>0.45 0.45 0.48 1</ambient><background>0.12 0.13 0.15 1</background><shadows>true</shadows><grid>false</grid></scene>
+
+    <light type="directional" name="key"><cast_shadows>true</cast_shadows><direction>-0.5 -0.6 -0.8</direction>
+      <diffuse>0.95 0.92 0.85 1</diffuse><specular>0.4 0.4 0.4 1</specular></light>
+    <light type="directional" name="fill"><cast_shadows>false</cast_shadows><direction>0.6 0.7 -0.4</direction>
+      <diffuse>0.35 0.4 0.5 1</diffuse><specular>0 0 0 1</specular></light>
+
+    <model name="floor"><static>true</static><link name="l">
+      <collision name="c"><geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry></collision>
+      <visual name="v"><geometry><plane><normal>0 0 1</normal><size>30 30</size></plane></geometry>
+        <material><ambient>0.3 0.3 0.31 1</ambient><diffuse>0.36 0.36 0.37 1</diffuse><specular>0.1 0.1 0.1 1</specular></material></visual>
+    </link></model>
+
+    <model name="cam_three_quarter"><static>true</static><pose>1.55 1.25 0.95 0 0.38 -2.46</pose>
+      <link name="l"><sensor name="cam" type="camera"><update_rate>2</update_rate><always_on>1</always_on><topic>/photo/three_quarter</topic>
+        <camera><horizontal_fov>0.9</horizontal_fov><image><width>1280</width><height>800</height></image>
+          <clip><near>0.05</near><far>50</far></clip></camera>
+      </sensor></link></model>
+
+    <model name="cam_side"><static>true</static><pose>0 -2.3 0.35 0 0.04 1.5708</pose>
+      <link name="l"><sensor name="cam" type="camera"><update_rate>2</update_rate><always_on>1</always_on><topic>/photo/side</topic>
+        <camera><horizontal_fov>0.75</horizontal_fov><image><width>1280</width><height>800</height></image>
+          <clip><near>0.05</near><far>50</far></clip></camera>
+      </sensor></link></model>
+  </world>
+</sdf>

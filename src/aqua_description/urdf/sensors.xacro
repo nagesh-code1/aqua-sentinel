@@ -1,0 +1,136 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo Harmonic sensor plugins (Milestone 3). Rendering sensors are kept modest for an 8 GB laptop.
+  gz topic names = ROS topic names (bridged 1:1 by aqua_gazebo/config/bridge.yaml).
+  Gas / water / environment / battery are not physical in Gazebo: aqua_sensors simulates them
+  from the world's hazard field and the robot pose.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- Optical frames (REP-103: z forward, x right, y down) -->
+  <link name="${p}camera_optical_link"/>
+  <joint name="${p}camera_optical_joint" type="fixed">
+    <parent link="${p}camera_link"/><child link="${p}camera_optical_link"/>
+    <origin rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+  <link name="${p}thermal_optical_link"/>
+  <joint name="${p}thermal_optical_joint" type="fixed">
+    <parent link="${p}thermal_link"/><child link="${p}thermal_optical_link"/>
+    <origin rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- 3D lidar: 16 rings x 512, +-15 deg, 30 m -->
+  <gazebo reference="${p}lidar_link">
+    <sensor name="lidar_3d" type="gpu_lidar">
+      <topic>/lidar</topic>
+      <gz_frame_id>${p}lidar_link</gz_frame_id>
+      <update_rate>10</update_rate>
+      <always_on>1</always_on>
+      <visualize>false</visualize>
+      <lidar>
+        <scan>
+          <horizontal><samples>512</samples><resolution>1</resolution><min_angle>${-pi}</min_angle><max_angle>${pi}</max_angle></horizontal>
+          <vertical><samples>16</samples><resolution>1</resolution><min_angle>-0.2618</min_angle><max_angle>0.2618</max_angle></vertical>
+        </scan>
+        <range><min>0.3</min><max>30.0</max><resolution>0.01</resolution></range>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.01</stddev></noise>
+      </lidar>
+    </sensor>
+    <!-- Planar scan for 2D SLAM / Nav2 costmaps -->
+    <sensor name="lidar_2d" type="gpu_lidar">
+      <topic>/scan</topic>
+      <gz_frame_id>${p}lidar_link</gz_frame_id>
+      <update_rate>10</update_rate>
+      <always_on>1</always_on>
+      <lidar>
+        <scan><horizontal><samples>720</samples><resolution>1</resolution><min_angle>${-pi}</min_angle><max_angle>${pi}</max_angle></horizontal></scan>
+        <range><min>0.3</min><max>30.0</max><resolution>0.01</resolution></range>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.008</stddev></noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- RGB-D camera: 424x240, 86 deg -->
+  <gazebo reference="${p}camera_link">
+    <sensor name="rgbd" type="rgbd_camera">
+      <topic>/camera</topic>
+      <gz_frame_id>${p}camera_optical_link</gz_frame_id>
+      <update_rate>10</update_rate>
+      <always_on>1</always_on>
+      <camera>
+        <horizontal_fov>1.5</horizontal_fov>
+        <image><width>424</width><height>240</height><format>R8G8B8</format></image>
+        <clip><near>0.1</near><far>12.0</far></clip>
+        <depth_camera><clip><near>0.15</near><far>10.0</far></clip></depth_camera>
+        <noise><type>gaussian</type><mean>0.0</mean><stddev>0.005</stddev></noise>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- Thermal camera: 160x120 radiometric, 0.01 K per count -->
+  <gazebo reference="${p}thermal_link">
+    <sensor name="thermal" type="thermal_camera">
+      <topic>/thermal/image</topic>
+      <gz_frame_id>${p}thermal_optical_link</gz_frame_id>
+      <update_rate>5</update_rate>
+      <always_on>1</always_on>
+      <camera>
+        <horizontal_fov>1.0</horizontal_fov>
+        <image><width>160</width><height>120</height><format>L16</format></image>
+        <clip><near>0.1</near><far>30.0</far></clip>
+      </camera>
+      <plugin filename="gz-sim-thermal-sensor-system" name="gz::sim::systems::ThermalSensor">
+        <min_temp>253.15</min_temp>
+        <max_temp>673.15</max_temp>
+        <resolution>0.01</resolution>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- IMU 100 Hz with realistic MEMS noise -->
+  <gazebo reference="${p}imu_link">
+    <sensor name="imu" type="imu">
+      <topic>/imu</topic>
+      <gz_frame_id>${p}imu_link</gz_frame_id>
+      <update_rate>100</update_rate>
+      <always_on>1</always_on>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev><bias_mean>0.0005</bias_mean></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev><bias_mean>0.0005</bias_mean></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev><bias_mean>0.0005</bias_mean></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev><bias_mean>0.01</bias_mean></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- Ultrasonic rangers: narrow 15 deg cone, 4 m, published raw then converted to sensor_msgs/Range -->
+  <xacro:macro name="sonar" params="name">
+    <gazebo reference="${p}sonar_${name}_link">
+      <sensor name="sonar_${name}" type="gpu_lidar">
+        <topic>/sonar/${name}/raw</topic>
+        <gz_frame_id>${p}sonar_${name}_link</gz_frame_id>
+        <update_rate>10</update_rate>
+        <always_on>1</always_on>
+        <lidar>
+          <scan>
+            <horizontal><samples>5</samples><resolution>1</resolution><min_angle>-0.13</min_angle><max_angle>0.13</max_angle></horizontal>
+            <!-- vertical beam kept to +-3 deg: mounted 0.28 m up, a wider cone echoes off the floor at ~2 m -->
+            <vertical><samples>3</samples><resolution>1</resolution><min_angle>-0.05</min_angle><max_angle>0.05</max_angle></vertical>
+          </scan>
+          <range><min>0.03</min><max>4.0</max><resolution>0.01</resolution></range>
+          <noise><type>gaussian</type><mean>0.0</mean><stddev>0.01</stddev></noise>
+        </lidar>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+  <xacro:sonar name="front"/>
+  <xacro:sonar name="rear"/>
+  <xacro:sonar name="left"/>
+  <xacro:sonar name="right"/>
+</robot>

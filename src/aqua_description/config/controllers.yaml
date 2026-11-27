@@ -1,0 +1,42 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 50
+    use_sim_time: true
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    diff_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+diff_drive_controller:
+  ros__parameters:
+    use_sim_time: true
+    left_wheel_names: [front_left_wheel_joint, middle_left_wheel_joint, rear_left_wheel_joint]
+    right_wheel_names: [front_right_wheel_joint, middle_right_wheel_joint, rear_right_wheel_joint]
+    # track = 2 * (rocker_y + hub_dy) = 0.72 m
+    wheel_separation: 0.72
+    wheel_radius: 0.11
+    # skid-steer: 6 wheels scrub when turning, so the effective track is wider.
+    # Calibrated 2026-11-22: in-place turn, odom/truth = 1.44 at multiplier 1.0.
+    wheel_separation_multiplier: 1.44
+    left_wheel_radius_multiplier: 1.0
+    right_wheel_radius_multiplier: 1.0
+    publish_rate: 50.0
+    odom_frame_id: odom
+    base_frame_id: base_link
+    enable_odom_tf: true
+    pose_covariance_diagonal: [0.002, 0.002, 1000000.0, 1000000.0, 1000000.0, 0.03]
+    twist_covariance_diagonal: [0.002, 0.002, 1000000.0, 1000000.0, 1000000.0, 0.03]
+    open_loop: false
+    cmd_vel_timeout: 0.5
+    linear.x.has_velocity_limits: true
+    linear.x.max_velocity: 0.8
+    linear.x.min_velocity: -0.5
+    linear.x.has_acceleration_limits: true
+    linear.x.max_acceleration: 0.8
+    linear.x.min_acceleration: -1.2
+    angular.z.has_velocity_limits: true
+    angular.z.max_velocity: 1.2
+    angular.z.min_velocity: -1.2
+    angular.z.has_acceleration_limits: true
+    angular.z.max_acceleration: 2.0
+    angular.z.min_acceleration: -2.0

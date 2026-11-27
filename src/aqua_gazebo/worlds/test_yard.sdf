@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!-- Milestone 2 test yard: flat concrete floor, a half-buried pipe bump, and a 10 degree ramp.
+     Used to verify spawning, driving and suspension. Tunnel worlds arrive in Milestone 4. -->
+<sdf version="1.10">
+  <world name="test_yard">
+    <physics name="4ms" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <scene><ambient>0.5 0.5 0.5 1</ambient><background>0.2 0.22 0.25 1</background><shadows>true</shadows></scene>
+    <light type="directional" name="sun"><cast_shadows>true</cast_shadows>
+      <direction>-0.4 0.3 -0.85</direction><diffuse>0.9 0.9 0.85 1</diffuse><specular>0.2 0.2 0.2 1</specular></light>
+
+    <model name="floor"><static>true</static>
+      <link name="l">
+        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry>
+          <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface></collision>
+        <visual name="v"><geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry>
+          <material><ambient>0.42 0.41 0.39 1</ambient><diffuse>0.5 0.49 0.46 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Bump: 0.16 m diameter pipe lying across the path at x = 4 m, half buried (sticks up 8 cm) -->
+    <model name="pipe_bump"><static>true</static><pose>4 0 0 1.5708 0 0</pose>
+      <link name="l">
+        <collision name="c"><geometry><cylinder><radius>0.08</radius><length>3</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.08</radius><length>3</length></cylinder></geometry>
+          <material><ambient>0.35 0.2 0.12 1</ambient><diffuse>0.45 0.25 0.15 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Ramp along -Y side for later slope tests -->
+    <model name="ramp"><static>true</static><pose>2 -4 0.17 0 -0.1745 0</pose>
+      <link name="l">
+        <collision name="c"><geometry><box><size>2 1.5 0.05</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>2 1.5 0.05</size></box></geometry>
+          <material><ambient>0.3 0.3 0.32 1</ambient><diffuse>0.4 0.4 0.42 1</diffuse></material></visual>
+      </link>
+    </model>
+  </world>
+</sdf>

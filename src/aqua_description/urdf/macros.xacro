@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<!-- Reusable geometry / inertia helpers for AQUA-SENTINEL -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12}" iyz="0" izz="${m*(x*x+y*y)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Cylinder whose axis is the link Y axis (wheels) -->
+  <xacro:macro name="wheel_inertia" params="m r w">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(3*r*r+w*w)/12}" ixy="0" ixz="0"
+               iyy="${m*r*r/2}" iyz="0" izz="${m*(3*r*r+w*w)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Small sensor housing: visual box + collision-free frame -->
+  <xacro:macro name="sensor_box" params="name parent xyz rpy:='0 0 0' size:='0.05 0.05 0.05' material:='sensor_black' mass:=0.1">
+    <link name="${name}">
+      <visual><geometry><box size="${size}"/></geometry><material name="${material}"/></visual>
+      <inertial><mass value="${mass}"/><inertia ixx="1e-4" ixy="0" ixz="0" iyy="1e-4" iyz="0" izz="1e-4"/></inertial>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/><child link="${name}"/><origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+
+</robot>

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <material name="hull_yellow"><color rgba="0.95 0.68 0.08 1"/></material>
+  <material name="deck_grey"><color rgba="0.32 0.34 0.36 1"/></material>
+  <material name="metal_dark"><color rgba="0.18 0.19 0.21 1"/></material>
+  <material name="rubber_black"><color rgba="0.05 0.05 0.05 1"/></material>
+  <material name="tread_grey"><color rgba="0.12 0.12 0.12 1"/></material>
+  <material name="hazard_black"><color rgba="0.02 0.02 0.02 1"/></material>
+  <material name="lamp_white"><color rgba="1.0 0.98 0.85 1"/></material>
+  <material name="sensor_black"><color rgba="0.08 0.08 0.1 1"/></material>
+  <material name="glass_blue"><color rgba="0.15 0.45 0.85 1"/></material>
+  <material name="thermal_orange"><color rgba="0.9 0.3 0.1 1"/></material>
+  <material name="gas_green"><color rgba="0.2 0.75 0.3 1"/></material>
+</robot>

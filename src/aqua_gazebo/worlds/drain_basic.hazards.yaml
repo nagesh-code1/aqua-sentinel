@@ -1,0 +1,12 @@
+# Ground truth for drain_basic.sdf
+ambient: {temperature_c: 17.0, humidity_pct: 78.0, o2_pct: 20.9}
+
+gas_zones:
+  - {name: h2s_junction, center: [17.0, -1.0], sigma: 1.6, h2s_ppm: 60.0, o2_drop_pct: 1.5}
+  - {name: methane_south, center: [11.0, -9.0], sigma: 1.4, ch4_lel_pct: 30.0}
+
+water_zones:
+  - {name: puddle_main, box: [8.0, -1.1, 11.0, 1.1], depth_m: 0.09, edge_m: 0.3}
+
+heat_sources:
+  - {name: steam_pipe, center: [19.6, 2.0, 0.9], temperature_c: 85.0, radius: 1.2}

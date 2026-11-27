@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AQUA-SENTINEL Control</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#2a313c;--text:#e6edf3;--dim:#8b949e;--ok:#3fb950;--cau:#d29922;--warn:#f0883e;--dan:#f85149;--acc:#2f81f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:12px 18px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0;letter-spacing:.06em}.pill{padding:3px 10px;border-radius:99px;font-weight:600;font-size:12px;background:var(--line)}
+main{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h2{font-size:12px;color:var(--dim);margin:0 0 8px;text-transform:uppercase;letter-spacing:.08em}
+#mapwrap{position:relative}#map{width:100%;image-rendering:pixelated;border-radius:6px;background:#3c3c3c;display:block}
+#overlay{position:absolute;inset:0;width:100%;height:100%}
+#cam{width:100%;border-radius:6px;background:#000;display:block}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.m{background:#0e1116;border:1px solid var(--line);border-radius:8px;padding:8px}
+.m .v{font-size:20px;font-weight:600}.m .k{color:var(--dim);font-size:11px}
+.bar{height:8px;background:#0e1116;border-radius:4px;overflow:hidden;margin-top:6px}.bar>div{height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px;border-bottom:1px solid var(--line)}
+.L0{color:var(--ok)}.L1{color:var(--cau)}.L2{color:var(--warn)}.L3{color:var(--dan)}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>AQUA-SENTINEL</h1><span class="pill" id="state">connecting…</span><span class="pill" id="decision"></span>
+<span style="margin-left:auto;color:var(--dim)" id="clock"></span></header>
+<main>
+ <section class="card"><h2>Live map · path · hazards</h2><div id="mapwrap"><img id="map" alt="SLAM map"><canvas id="overlay"></canvas></div></section>
+ <section style="display:grid;gap:14px;align-content:start">
+  <div class="card"><h2>Front camera</h2><img id="cam" alt="camera"></div>
+  <div class="card"><h2>Telemetry</h2><div class="grid" id="tele"></div>
+   <div style="margin-top:10px"><span class="k" style="color:var(--dim)">Risk score</span><div class="bar"><div id="risk" style="width:0"></div></div></div>
+   <div style="margin-top:8px"><span style="color:var(--dim)">Mission</span><div class="bar"><div id="prog" style="width:0;background:var(--ok)"></div></div></div></div>
+  <div class="card"><h2>Detected hazards</h2><table><thead><tr><th>Type</th><th>Level</th><th>Peak</th><th>At</th></tr></thead><tbody id="haz"></tbody></table></div>
+ </section>
+</main>
+<script>
+const LV={OK:0,CAUTION:1,WARNING:2,DANGER:3},NAMES=['OK','CAUTION','WARNING','DANGER'];
+const COL=['#3fb950','#d29922','#f0883e','#f85149'];
+let info=null;
+const T=(k,v,u)=>`<div class="m"><div class="k">${k}</div><div class="v">${v}<small style="font-size:12px;color:#8b949e"> ${u}</small></div></div>`;
+function lvl(fs,m){const f=fs.find(x=>x.metric===m);return f?LV[f.level]:0}
+async function poll(){
+ try{
+  const s=await (await fetch('/api/state')).json();
+  document.getElementById('state').textContent=s.state||'—';
+  const d=document.getElementById('decision');d.textContent=s.decision||'';d.style.background=s.decision==='CONTINUE'?'#1f6f3b':'#8a3a12';
+  const r=s.readings||{},fs=s.findings||[];
+  const f=(v,n=1)=>v===undefined?'—':Number(v).toFixed(n);
+  const cell=(k,m,v,u)=>T(`<span class="L${lvl(fs,m)}">●</span> ${k}`,v,u);
+  document.getElementById('tele').innerHTML=
+   cell('H₂S','h2s_ppm',f(r.h2s_ppm),'ppm')+cell('CH₄','ch4_lel_pct',f(r.ch4_lel_pct),'%LEL')+cell('CO','co_ppm',f(r.co_ppm),'ppm')+
+   cell('O₂','o2_pct',f(r.o2_pct,2),'%')+cell('Water','water_depth_m',f(100*(r.water_depth_m||0)),'cm')+cell('Air temp','temperature_c',f(r.temperature_c),'°C')+
+   T('Battery',f(100*(s.battery||0)),'%')+T('Distance',f(s.distance_m),'m')+T('Elapsed',f(s.elapsed_s,0),'s');
+  const rk=document.getElementById('risk');rk.style.width=(s.risk||0)+'%';rk.style.background=COL[Math.min(3,Math.floor((s.risk||0)/34))];
+  document.getElementById('prog').style.width=Math.min(100,100*(s.elapsed_s||0)/(s.duration_s||1))+'%';
+  document.getElementById('haz').innerHTML=(s.hazards||[]).map(h=>`<tr><td>${h.type}</td><td class="L${h.level}">${NAMES[h.level]}</td><td>${Number(h.peak).toFixed(2)}</td><td>(${h.x.toFixed(1)}, ${h.y.toFixed(1)})</td></tr>`).join('')||'<tr><td colspan=4 style="color:#8b949e">none yet</td></tr>';
+  document.getElementById('clock').textContent=new Date().toLocaleTimeString();
+  draw(s);
+ }catch(e){document.getElementById('state').textContent='no data'}
+}
+async function refreshImages(){
+ const t=Date.now();document.getElementById('cam').src='/api/camera.jpg?'+t;
+ const m=document.getElementById('map');m.src='/api/map.png?'+t;
+ try{info=await (await fetch('/api/map_info')).json()}catch(e){}
+}
+function draw(s){
+ const img=document.getElementById('map'),c=document.getElementById('overlay');
+ if(!info||!info.w||!img.clientWidth)return;
+ c.width=img.clientWidth;c.height=img.clientHeight;const g=c.getContext('2d');const k=c.width/info.w;
+ const P=(x,y)=>[(x-info.ox)/info.res*k,c.height-(y-info.oy)/info.res*k];
+ g.strokeStyle='#2f81f7';g.lineWidth=2;g.beginPath();(s.path||[]).forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(...q):g.moveTo(...q)});g.stroke();
+ (s.hazards||[]).forEach(h=>{const q=P(h.x,h.y);g.fillStyle=COL[h.level]+'66';g.strokeStyle=COL[h.level];g.beginPath();g.arc(q[0],q[1],1.2/info.res*k,0,7);g.fill();g.stroke()});
+ if(s.pose){const q=P(s.pose[0],s.pose[1]);g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1],5,0,7);g.fill()}
+}
+setInterval(poll,500);setInterval(refreshImages,1000);poll();refreshImages();
+</script></body></html>
