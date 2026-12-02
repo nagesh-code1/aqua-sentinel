@@ -179,3 +179,29 @@ entry chamber, 11.5 m main tunnel, junction chamber, north dead end, south loop 
 
 **Not done:** multi-robot (M10), Nav2 path planning, return-to-base navigation, textured worlds,
 learned (ML) anomaly detection, 3D point-cloud reconstruction, mission replay.
+
+---
+
+## 2026-12-02: Nav2 (go to a point + return to base)
+
+**Added:** `config/nav2.yaml`, `launch/nav.launch.py`, `navigator.py` (retrying NavigateToPose client), `/mission/goto`
+(PoseStamped, map frame), RETURNING state, explorer NAV mode (silent while Nav2 drives), `scripts/nav_goto_test.sh`.
+NavFn planner + MPPI controller; voxel layers (2D scan + 3D lidar) so low debris is not erased.
+
+**Problems found**
+1. ROS parameter files do not accept YAML aliases: Nav2 crashed at startup. Expanded them.
+2. SLAM "configure" reply lost under startup load, node stayed inactive: added a retry guard.
+3. Home saved 0.9 m late (rover already moving): home is now the odom origin.
+4. Rotation shim + pure pursuit wedged the rover sideways against a wall: switched to MPPI (can reverse), and the
+   explorer drives for 8 s between failed attempts.
+
+**Tests (one live run each with the final version)**
+- Unit, aqua_autonomy: 14/14.
+- `nav_goto_test.sh`: PASS. goto 0.53 m, return 0.12 m from target (ground truth).
+- `e2e_mission_test.sh 180`: PASS. 76.2 m, 139 m2, returned to 0.10 m; 3/3 detections correct.
+
+**Correction:** earlier "4/4 hazards" counted detections, not planted hazards. The 2026-11-22 run found 3 of 4
+(steam pipe missed, H2S pocket counted twice). The 2026-12-02 run found 2 of 4 (methane and steam pipe missed).
+The e2e test now prints recall; it is not pass/fail.
+
+**Limits:** return path does not avoid hazard zones; INVESTIGATE is only a label; multi-robot still not built.

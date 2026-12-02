@@ -1,7 +1,8 @@
 """Reactive tunnel explorer using "follow the gap": steer toward the widest safe opening.
 
 Subscribes /scan; publishes /cmd_vel (TwistStamped). Obeys /mission/command (std_msgs/String):
-  EXPLORE (default), AVOID (turn ~180 deg away from a hazard, then explore), STOP.
+  EXPLORE (default), AVOID (turn ~180 deg away from a hazard, then explore), STOP,
+  NAV (stay silent: Nav2 owns /cmd_vel).
 """
 import math
 
@@ -91,6 +92,9 @@ class Explorer(Node):
             self.get_logger().info(f'mode {self.mode} -> {msg.data}')
             if msg.data == 'AVOID':
                 self.turn_left = math.pi
+            elif msg.data == 'NAV':      # drop any half-finished manoeuvre
+                self.turn_left = self.recover_until = 0.0
+                self.watch, self.prev = None, 0.0
             self.mode = msg.data
 
     def on_odom(self, m):
@@ -146,6 +150,8 @@ class Explorer(Node):
         return moved < 0.05
 
     def tick(self):
+        if self.mode == 'NAV':
+            return
         v = w = 0.0
         t = self.get_clock().now().nanoseconds * 1e-9
         if self.scan is not None and self.mode != 'STOP' and t < self.recover_until:

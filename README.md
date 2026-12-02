@@ -19,13 +19,13 @@ temperature and risk.
 | 2 | Six-wheel sprung rocker-bogie rover (URDF/Xacro), ros2_control skid-steer, Gazebo spawn | **Done, tested**: 12 model tests + 13 live drive checks |
 | 3 | Sensors: 3D + 2D lidar, RGB-D, thermal, IMU, 4 ultrasonics, gas, water level, temperature, humidity, battery | **Done, tested**: 13 unit + 36 live checks, 3 runs in a row |
 | 4 | Underground world | **Basic, tested**: `drain_basic` (entry chamber, tunnels, junction, loop, dead end, debris, puddle, H2S + methane pockets, hot pipe). Advanced textured generator in `tools/worldgen/` is written but not used yet |
-| 5 | SLAM + autonomous navigation | **Basic, tested**: SLAM Toolbox mapping + reactive explorer (follow-the-gap, 3D-lidar low-obstacle memory, stuck recovery). Nav2 path planning not integrated |
+| 5 | SLAM + autonomous navigation | **Basic, tested**: SLAM Toolbox mapping + reactive explorer (follow-the-gap, 3D-lidar low-obstacle memory, stuck recovery). Nav2 go-to-point and return-to-base added 2026-12-02 (each live test passed once; more runs needed) |
 | 6 | Hazard detection | **Basic, tested**: gas (H2S, CH4, CO, O2), flooding, heat; hazards located on the SLAM map |
 | 7 | AI risk assessment + decisions | **Basic, tested (rule-based)**: severity levels, 0-100 risk score, decisions CONTINUE / INVESTIGATE / AVOID_AREA / REPORT_EMERGENCY / RETURN_TO_BASE |
 | 8 | Autonomous inspection mission | **Basic, tested**: timed mission, automatic Markdown report with map + hazard table |
 | 9 | Dashboard | **Basic, tested**: web dashboard at http://localhost:8080 (live map, path, hazards, camera, telemetry, risk) |
 | 10 | Multi-robot | Not started (the robot model already supports name prefixes) |
-| 11 | Integration test | **Done**: `scripts/e2e_mission_test.sh` passes, 4/4 hazards found at the correct places |
+| 11 | Integration test | **Done**: `scripts/e2e_mission_test.sh` passes; all detections correct, but only 3 of 4 planted hazards found on 2026-11-22 and 2 of 4 on 2026-12-02 |
 
 ![autonomous SLAM map](docs/images/slam_map_mission.png)
 
